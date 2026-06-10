@@ -19,28 +19,40 @@ export default function CurveVisualizer({ nodes, is3D, tMin, tMax, title = 'Curv
   useEffect(() => {
     if (nodes.length < 2) return;
     
-    // Evaluate curve at 200 points
-    const N = 200;
+    // Evaluate curve numerically at 500 points for a smooth trajectory
+    const N = 500;
     const x = [];
     const y = [];
     const z = [];
     
+    // Create an execution scope with constants
+    const scope = { t: 0, pi: Math.PI, e: Math.E };
+    
+    // Compile nodes once for fast evaluation
+    const compiledNodes = nodes.map(n => n.compile());
+    
     for (let i = 0; i <= N; i++) {
       const t = tMin + (tMax - tMin) * (i / N);
+      scope.t = t;
       
-      const res = evaluateAt(nodes, t.toString(), 't');
-      const coords = res.nodes.map(n => {
-        try {
-           return parseFloat(n.toString());
-        } catch(e) { return 0; }
-      });
-      
-      if (!isNaN(coords[0]) && !isNaN(coords[1])) {
-        x.push(coords[0]);
-        y.push(coords[1]);
-        if (is3D && coords.length >= 3 && !isNaN(coords[2])) {
-          z.push(coords[2]);
+      try {
+        const cx = compiledNodes[0].evaluate(scope);
+        const cy = compiledNodes[1].evaluate(scope);
+        let cz = 0;
+        
+        if (is3D && compiledNodes[2]) {
+          cz = compiledNodes[2].evaluate(scope);
         }
+        
+        if (typeof cx === 'number' && typeof cy === 'number' && !isNaN(cx) && !isNaN(cy)) {
+          x.push(cx);
+          y.push(cy);
+          if (is3D && typeof cz === 'number' && !isNaN(cz)) {
+            z.push(cz);
+          }
+        }
+      } catch (e) {
+        // silently ignore evaluation errors for specific t values
       }
     }
     
