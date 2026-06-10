@@ -1,0 +1,126 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { MathNode } from 'mathjs';
+import { evaluateAt } from '@/lib/math/curves';
+
+interface CurveVisualizerProps {
+  nodes: MathNode[];
+  is3D: boolean;
+  tMin: number;
+  tMax: number;
+  title?: string;
+}
+
+export default function CurveVisualizer({ nodes, is3D, tMin, tMax, title = 'Curve Trajectory' }: CurveVisualizerProps) {
+  const plotDivRef = useRef<HTMLDivElement>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (nodes.length < 2) return;
+    
+    // Evaluate curve at 200 points
+    const N = 200;
+    const x = [];
+    const y = [];
+    const z = [];
+    
+    for (let i = 0; i <= N; i++) {
+      const t = tMin + (tMax - tMin) * (i / N);
+      
+      const res = evaluateAt(nodes, t.toString(), 't');
+      const coords = res.nodes.map(n => {
+        try {
+           return parseFloat(n.toString());
+        } catch(e) { return 0; }
+      });
+      
+      if (!isNaN(coords[0]) && !isNaN(coords[1])) {
+        x.push(coords[0]);
+        y.push(coords[1]);
+        if (is3D && coords.length >= 3 && !isNaN(coords[2])) {
+          z.push(coords[2]);
+        }
+      }
+    }
+    
+    if (x.length === 0) return;
+
+    const trace: any = {
+      x,
+      y,
+      type: is3D ? 'scatter3d' : 'scatter',
+      mode: 'lines',
+      line: {
+        color: '#3b82f6',
+        width: is3D ? 4 : 3,
+      },
+      name: 'Curve'
+    };
+
+    if (is3D && z.length > 0) {
+      trace.z = z;
+    }
+
+    const layout: any = {
+      title: { text: title },
+      autosize: true,
+      margin: { l: 40, r: 40, t: 40, b: 40 },
+      paper_bgcolor: 'transparent',
+      plot_bgcolor: 'transparent'
+    };
+
+    if (is3D) {
+      layout.scene = {
+        xaxis: { title: { text: 'X' } },
+        yaxis: { title: { text: 'Y' } },
+        zaxis: { title: { text: 'Z' } }
+      };
+    } else {
+      layout.xaxis = { title: { text: 'X' } };
+      layout.yaxis = { title: { text: 'Y' }, scaleanchor: "x", scaleratio: 1 };
+    }
+
+    const loadPlotlyAndRender = () => {
+      const Plotly = (window as any).Plotly;
+      if (Plotly && plotDivRef.current) {
+        setLoading(false);
+        Plotly.newPlot(plotDivRef.current, [trace], layout, { displayModeBar: false, responsive: true });
+      }
+    };
+
+    if (!(window as any).Plotly) {
+      if (!document.getElementById('plotly-script')) {
+        const script = document.createElement('script');
+        script.id = 'plotly-script';
+        script.src = 'https://cdn.plot.ly/plotly-2.32.0.min.js';
+        script.async = true;
+        script.onload = loadPlotlyAndRender;
+        document.body.appendChild(script);
+      } else {
+        const script = document.getElementById('plotly-script') as HTMLScriptElement;
+        script.addEventListener('load', loadPlotlyAndRender);
+      }
+    } else {
+      loadPlotlyAndRender();
+    }
+
+    return () => {
+      const Plotly = (window as any).Plotly;
+      if (plotDivRef.current && Plotly) {
+        Plotly.purge(plotDivRef.current);
+      }
+    };
+  }, [nodes, is3D, tMin, tMax, title]);
+
+  return (
+    <div style={{ width: '100%', height: '400px', borderRadius: '12px', overflow: 'hidden', background: '#fff', position: 'relative' }}>
+      {loading && (
+        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', color: 'var(--text-secondary)', zIndex: 10 }}>
+          Loading visualizer...
+        </div>
+      )}
+      <div ref={plotDivRef} style={{ width: '100%', height: '100%' }} />
+    </div>
+  );
+}
