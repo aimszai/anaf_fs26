@@ -13,7 +13,10 @@ export interface ComplexSolution {
 }
 
 function parsePolar(input: string): { r: number, num: number, den: number } | null {
-  let s = input.replace(/\s+/g, '').replace(/\\pi/g, 'pi');
+  let s = input.replace(/\s+/g, '')
+               .replace(/\\pi/g, 'pi')
+               .replace(/\\frac\{([0-9]+)\}\{([0-9]+)\}/g, '$1/$2');
+               
   let r = 1;
   const rMatch = s.match(/^([0-9]*\.?[0-9]+)\*?e/);
   if (rMatch) {
@@ -29,7 +32,10 @@ function parsePolar(input: string): { r: number, num: number, den: number } | nu
   let exp = expMatch[1];
   if (!exp.includes('i') || !exp.includes('pi')) return null;
 
-  let fracStr = exp.replace(/i/g, '').replace(/pi/g, '').replace(/\*/g, '');
+  // Replace pi first, then i, then *
+  let fracStr = exp.replace(/pi/g, '').replace(/i/g, '').replace(/\*/g, '');
+  fracStr = fracStr.replace(/\\/g, '/');
+
   if (fracStr === '' || fracStr === '+') fracStr = '1';
   if (fracStr === '-') fracStr = '-1';
 
@@ -42,6 +48,9 @@ function parsePolar(input: string): { r: number, num: number, den: number } | nu
   } else {
     num = parseFloat(fracStr || '1');
   }
+  
+  if (isNaN(num) || isNaN(den)) return null;
+  
   return { r, num, den };
 }
 
