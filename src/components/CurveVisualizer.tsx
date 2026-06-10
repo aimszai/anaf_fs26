@@ -90,7 +90,7 @@ export default function CurveVisualizer({ nodes, is3D, tMin, tMax, title = 'Curv
       };
     } else {
       layout.xaxis = { title: { text: 'X' } };
-      layout.yaxis = { title: { text: 'Y' }, scaleanchor: "x", scaleratio: 1 };
+      layout.yaxis = { title: { text: 'Y' } };
     }
 
     const loadPlotlyAndRender = () => {
