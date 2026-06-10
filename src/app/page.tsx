@@ -8,7 +8,7 @@ import ComplexNumbers from '@/components/ComplexNumbers';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<'curves' | 'ode' | 'lagrange' | 'complex'>('complex');
+  const [activeTab, setActiveTab] = useState<'curves' | 'ode' | 'lagrange' | 'complex'>('curves');
 
   return (
     <div className="page-container animate-fade-in">
